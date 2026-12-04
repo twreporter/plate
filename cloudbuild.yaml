@@ -43,9 +43,16 @@ steps:
 
         region=asia-east1
         service="$${BUILD_ENV}-keystone3-plate"
-        image="$${region}-docker.pkg.dev/$${BUILD_PROJECT}/cloud-run-source-deploy/keystone3-plate"
+        repository=cloud-run-source-deploy
+        package=keystone3-plate
+        image="$${region}-docker.pkg.dev/$${BUILD_PROJECT}/$$repository/$$package"
         tag="$${BUILD_ENV}-$${BUILD_COMMIT}-$${BUILD_RUN_ID}"
-        digest="$$(gcloud artifacts docker images describe "$$image:$$tag" --project="$$BUILD_PROJECT" --format='value(image_summary.digest)')"
+        package_resource="projects/$$BUILD_PROJECT/locations/$$region/repositories/$$repository/packages/$$package"
+        # Resolve the exact tag using Artifact Registry metadata.
+        version="$$(gcloud artifacts tags list --project="$$BUILD_PROJECT" --location="$$region" \
+          --repository="$$repository" --package="$$package" \
+          --filter="name=\"$$package_resource/tags/$$tag\"" --format='value(version)')"
+        digest="$${version#"$$package_resource/versions/"}"
         [[ "$$digest" =~ ^sha256:[a-f0-9]{64}$$ ]] || { echo 'Invalid image digest.' >&2; exit 1; }
 
         # Application configuration belongs here, not in infrastructure triggers.
