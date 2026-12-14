@@ -115,4 +115,11 @@ Post.schema.pre('save', function(next) {
     }
     next();
 });
+
+// Compound indexes for go-api `/v2/posts` and `/v2/index_page`, which sort by
+// `publishedDate` then `updatedAt`. Equality fields first, sort fields last.
+Post.schema.index({ state: 1, publishedDate: -1, updatedAt: -1 }, { name: 'state_publishedDate_updatedAt' });
+Post.schema.index({ state: 1, 'category_set.category': 1, publishedDate: -1, updatedAt: -1 }, { name: 'state_category_publishedDate_updatedAt' });
+Post.schema.index({ state: 1, tags: 1, publishedDate: -1, updatedAt: -1 }, { name: 'state_tags_publishedDate_updatedAt' });
+
 Post.register();
